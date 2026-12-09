@@ -12,7 +12,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "check-data": "node scripts/check-data.ts",
+    "fix-data": "node scripts/check-data.ts --fix"
   },
   "dependencies": {
     "maplibre-gl": "^6.21.0"
