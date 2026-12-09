@@ -1,0 +1,25 @@
+{
+  "name": "iitr-campus-map",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Naksha: an open, interactive map of IIT Roorkee, built on OpenStreetMap.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2",
+    "vite": "~8.4.1"
+  }
+}
