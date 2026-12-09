@@ -42,3 +42,26 @@ body {
   font-size: 13px;
   color: var(--muted);
 }
+
+.place h2 {
+  margin: 0 18px 4px 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.place-category {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.place-category::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+}
