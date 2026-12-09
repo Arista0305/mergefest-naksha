@@ -1,0 +1,32 @@
+name: Bug report
+description: Something on the map looks or behaves wrong.
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you see, and what did you expect to see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the map on a phone
+        2. Zoom out all the way
+        3. Tap the dot on the library
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recording
+      description: Drag images or a video here.
+  - type: input
+    id: browser
+    attributes:
+      label: Device and browser
+      placeholder: Pixel 7 with Chrome, Firefox on Windows, ...
+    validations:
+      required: true

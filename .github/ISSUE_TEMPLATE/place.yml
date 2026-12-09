@@ -1,0 +1,27 @@
+name: Missing or wrong place
+description: A place is missing from the map, in the wrong spot, or has the wrong name.
+body:
+  - type: input
+    id: place
+    attributes:
+      label: Which place?
+      placeholder: Electrical Engineering department
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What's wrong?
+      options:
+        - It's missing
+        - It's in the wrong spot
+        - Its name or category is wrong
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Where it really is, or what the right name is. A link to the place on openstreetmap.org helps.
+    validations:
+      required: true
