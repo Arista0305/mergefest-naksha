@@ -14,6 +14,7 @@ import { highlightBuilding } from './building-highlight.ts';
 import { CAMPUS_BOUNDS, CAMPUS_CENTER } from './campus.ts';
 import { CATEGORIES } from './categories.ts';
 import { moveMap } from './move-map.ts';
+import { osmUrl } from './osm.ts';
 import { setUpPlaceList } from './place-list.ts';
 import type { Place, PlaceCollection } from './places.ts';
 import { ResetNorthControl } from './reset-north-control.ts';
@@ -192,7 +193,7 @@ function openPopup(place: Place, returnFocusTo: HTMLElement): void {
 }
 
 function popupContent(place: Place): HTMLElement {
-  const { name, category } = place.properties;
+  const { name, category, osm } = place.properties;
   const { label, color, darkColor, icon } = CATEGORIES[category];
 
   const root = document.createElement('div');
@@ -218,5 +219,17 @@ function popupContent(place: Place): HTMLElement {
   tag.append(badge, label);
 
   root.append(title, tag);
+
+  const url = osmUrl(osm);
+  if (url !== undefined) {
+    const link = document.createElement('a');
+    link.className = 'place-osm';
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'View on OpenStreetMap';
+    root.append(link);
+  }
+
   return root;
 }
