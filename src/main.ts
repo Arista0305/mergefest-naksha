@@ -136,6 +136,7 @@ const printButton = document.querySelector<HTMLButtonElement>('#print-button')!;
 const searchInput = document.querySelector<HTMLInputElement>('#place-search')!;
 const searchResults = document.querySelector<HTMLUListElement>('#place-search-results')!;
 const searchStatus = document.querySelector<HTMLParagraphElement>('#place-search-status')!;
+let fallbackHoursTimer: number | undefined;
 
 function showPlaceNotFound(id: string): void {
   placeNotice.replaceChildren();
@@ -180,6 +181,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   noWebgl.hidden = false;
   positionBelowTitleCard();
 
+  const placeButtons = new Map<string, HTMLButtonElement>();
   let lastFallbackHash = window.location.hash;
   const openFallbackPlace = (place: Place, updateHistory = true): void => {
     hidePlaceNotFound();
@@ -190,6 +192,8 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
         lastFallbackHash = window.location.hash;
       }
     }
+    const button = placeButtons.get(place.properties.id)!;
+    button.after(placeDetails);
     showPlaceDetails(place);
   };
 
@@ -198,6 +202,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = name;
+    placeButtons.set(place.properties.id, button);
     button.addEventListener('click', () => openFallbackPlace(place));
     const item = document.createElement('li');
     item.append(button);
@@ -821,8 +826,6 @@ function createReportLink(place: Place): HTMLAnchorElement {
   return link;
 }
 
-let fallbackHoursTimer: number | undefined;
-
 function showPlaceDetails(place: Place): void {
   const { label } = CATEGORIES[place.properties.category];
   placeDetails.replaceChildren();
@@ -831,6 +834,7 @@ function showPlaceDetails(place: Place): void {
     fallbackHoursTimer = undefined;
   }
   const title = document.createElement('h2');
+  title.tabIndex = -1;
   title.textContent = place.properties.name;
   const category = document.createElement('p');
   category.textContent = label;
@@ -864,6 +868,8 @@ function showPlaceDetails(place: Place): void {
   placeDetails.append(createReportLink(place));
 
   placeDetails.hidden = false;
+  title.focus({ preventScroll: true });
+  placeDetails.scrollIntoView({ block: placeDetails.offsetHeight > noWebgl.clientHeight ? 'start' : 'nearest' });
 }
 
 function renderLegend(): void {
