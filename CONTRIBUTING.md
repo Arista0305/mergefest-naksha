@@ -83,7 +83,7 @@ Never copy places from Google Maps or another map.
    npm run add-place -- way/408149338 --category academic
    ```
 
-   This fetches the `node`, `way`, or `relation` from OpenStreetMap, computes a centre point, generates an `id` from its `name`, validates the result, and appends it to `data/places.geojson`. Check the printed `id` and `name` and edit them in `data/places.geojson` if needed (or copy an existing line and change it by hand).
+   This fetches the `node`, `way`, or `relation` from OpenStreetMap, computes a centre point, generates an `id` from its `name`, validates the result, and adds it to `data/places.geojson`. Check the printed `id` and `name` and edit them in `data/places.geojson` if needed (or copy an existing line and change it by hand). The order of lines doesn't matter, as `npm run fix-data` sorts places by `id`.
 3. Run `npm run fix-data`, then `npm run check-data`.
 4. Open the map with `npm run dev` and check that your dot sits on the right building.
 

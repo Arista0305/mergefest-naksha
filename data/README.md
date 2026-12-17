@@ -16,7 +16,7 @@
 | `opening_hours` | no | OpenStreetMap opening hours string, e.g. `Mo-Fr 09:00-17:00` or `24/7`. |
 | `coordinates` | yes | `[longitude, latitude]`. Longitude comes **first** (about 77.89 on campus). |
 
-`npm run check-data` tells you if anything is wrong, and `npm run fix-data` puts the file in its standard layout.
+When adding a new line, the order doesn't matter — `npm run check-data` tells you if anything is wrong, and `npm run fix-data` sorts places by `id` and puts the file in its standard layout.
 
 ## Where the data may come from
 

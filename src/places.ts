@@ -51,8 +51,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Checks parsed places.geojson and returns one message per problem.
- * An empty list means the data is fine.
+- Checks parsed places.geojson and returns one message per problem.
+- An empty list means the data is fine.
  */
 export function validatePlaces(data: unknown): string[] {
   if (!isObject(data) || data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
@@ -160,11 +160,12 @@ export function validatePlaces(data: unknown): string[] {
 }
 
 /**
- * The canonical text of places.geojson: one place per line, so that two pull
- * requests adding different places rarely conflict.
+- The canonical text of places.geojson: one place per line sorted by id,
+- so that two pull requests adding different places rarely conflict.
  */
 export function formatPlaces(collection: PlaceCollection): string {
-  const lines = collection.features.map((f) => {
+  const sorted = [...collection.features].sort((a, b) => compareIds(a.properties.id, b.properties.id));
+  const lines = sorted.map((f) => {
     const { id, name, category, osm, opening_hours, aliases } = f.properties;
     const properties: PlaceProperties = {
       id,
@@ -179,6 +180,10 @@ export function formatPlaces(collection: PlaceCollection): string {
     return '  ' + JSON.stringify({ type: 'Feature', properties, geometry: { type: 'Point', coordinates } });
   });
   return `{"type": "FeatureCollection", "features": [\n${lines.join(',\n')}\n]}\n`;
+}
+
+function compareIds(a: string, b: string): number {
+  return a.localeCompare(b, 'en', { numeric: true }) || (a < b ? -1 : a > b ? 1 : 0);
 }
 
 // Six decimal places is about 10 cm, more than enough for a building.
