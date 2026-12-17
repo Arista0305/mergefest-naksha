@@ -71,7 +71,6 @@ let eventTimer: ReturnType<typeof setTimeout> | undefined;
 setWorkerUrl(workerUrl);
 
 const mapRoot = new URL(import.meta.env.VITE_MAP_BASE || import.meta.env.BASE_URL + 'map/', location.href);
-const placeRefs = places.features.map((p) => p.properties.osm).filter((ref) => ref !== undefined);
 
 const mapElement = document.querySelector<HTMLDivElement>('#map')!;
 const titleCard = document.querySelector<HTMLElement>('.title-card')!;
@@ -272,7 +271,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   const retryButton = document.querySelector<HTMLButtonElement>('#try-again')!;
   const basemapLoader = new BasemapLoader({
     async fetchStyle() {
-      return basemap(mapRoot, isDark, placeRefs);
+      return basemap(mapRoot, isDark, places.features);
     },
     applyStyle(style) {
       usingRemoteStyle = true;
@@ -342,7 +341,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   }
   setUpPlaceList(listButton, listDialog, places.features, (place) => selectPlace(place, listButton));
   // Paper is white, so the printed map is always the light one.
-  setUpPrint(printButton, places.features, basemap(mapRoot, false, placeRefs));
+  setUpPrint(printButton, places.features, basemap(mapRoot, false, places.features));
 
   const addButton = document.querySelector<HTMLButtonElement>('#add-place-button')!;
   addButton.hidden = false;
