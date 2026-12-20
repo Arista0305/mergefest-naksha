@@ -69,7 +69,9 @@ import {
   FALLBACK_STYLE,
   fallbackPlaceNames,
   supportsWebGL2,
+  syncMapToolbar,
   watchMapContext,
+  type MapToolbar,
 } from './map-fallback.ts';
 import { linksToSomething, readSavedView, saveView } from './saved-view.ts';
 
@@ -326,11 +328,10 @@ function clearFallbackPlace(): void {
   placeDetails.hidden = true;
 }
 
+const mapToolbar: MapToolbar = { buttons: [listButton, printButton, openNowButton], openNowNote };
+
 function showTextView(): void {
-  listButton.hidden = true;
-  printButton.hidden = true;
-  openNowButton.hidden = true;
-  openNowNote.hidden = true;
+  syncMapToolbar(mapToolbar, false, false);
   noWebgl.hidden = false;
   noWebgl.scrollTop = 0;
   positionBelowTitleCard();
@@ -486,7 +487,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   function setOpenNow(enabled: boolean): void {
     openNowOnly = enabled;
     openNowButton.setAttribute('aria-pressed', String(enabled));
-    openNowNote.hidden = !enabled;
+    syncMapToolbar(mapToolbar, true, enabled);
     positionBelowTitleCard();
     window.clearInterval(openNowTimer);
     openNowTimer = undefined;
@@ -723,7 +724,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
       contextStatus.textContent = '';
       clearFallbackPlace();
       noWebgl.hidden = true;
-      listButton.hidden = printButton.hidden = false;
+      syncMapToolbar(mapToolbar, true, openNowOnly);
       if (editor) editor.querySelector<HTMLButtonElement>('#close-editor')?.focus();
       else restoreSelection(focusedList);
     }
