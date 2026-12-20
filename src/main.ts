@@ -59,6 +59,7 @@ import {
 import { createLongPress, listenForLongPress, type ScreenPoint } from './long-press.ts';
 import { setUpPlaceSearch } from './place-search.ts';
 import { setUpPrint } from './print.ts';
+import { setUpTodayList } from './today-list.ts';
 import { openSavedPlaces, setUpSavedPlaces, type SavedPlacesUi } from './saved-places.ts';
 import { rankPlaces, type Place, type PlaceCollection } from './places.ts';
 import { ResetNorthControl } from './reset-north-control.ts';
@@ -169,6 +170,8 @@ const holidayNotice = document.querySelector<HTMLElement>('#holiday-notice')!;
 const noWebglHolidayNotice = document.querySelector<HTMLElement>('#no-webgl-holiday-notice')!;
 const placeNotice = document.querySelector<HTMLElement>('#place-notice')!;
 const printButton = document.querySelector<HTMLButtonElement>('#print-button')!;
+const todayButton = document.querySelector<HTMLButtonElement>('#today-button')!;
+const todayDialog = document.querySelector<HTMLDialogElement>('#today-list')!;
 const pinButton = document.querySelector<HTMLButtonElement>('#drop-pin-button')!;
 const searchInput = document.querySelector<HTMLInputElement>('#place-search')!;
 const searchClear = document.querySelector<HTMLButtonElement>('#place-search-clear')!;
@@ -366,6 +369,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   mapElement.hidden = true;
   showTextView();
   setUpPlaceSearch(searchInput, searchClear, searchResults, searchStatus, places.features, (place) => openFallbackPlace(place));
+  setUpTodayList(todayButton, todayDialog, events, places.features, previewDay, (place) => openFallbackPlace(place));
   savedPlacesUi = setUpSavedPlaces(
     savedPlaces,
     savedContainer,
@@ -697,6 +701,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
     );
   }
   setUpPlaceList(listButton, listDialog, places.features, (place) => selectPlace(place, listButton));
+  setUpTodayList(todayButton, todayDialog, events, places.features, previewDay, (place) => selectPlace(place, todayButton));
   // Paper is white, so the printed map is always the light one.
   setUpPrint(printButton, places.features, basemap(mapRoot, false, places.features));
 
