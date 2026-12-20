@@ -22,7 +22,7 @@ import { highlightBuilding } from './building-highlight.ts';
 import { entranceMarkers } from './entrances.ts';
 import { basemap, campusTileUrls } from './basemap.ts';
 import { CAMPUS_CENTER, MAP_BOUNDS } from './campus.ts';
-import { CATEGORIES } from './categories.ts';
+import { CATEGORIES, type Category } from './categories.ts';
 import { openCategoryFilters } from './category-filters.ts';
 import { eventList } from './event-list.ts';
 import {
@@ -61,7 +61,7 @@ import { setUpPlaceSearch } from './place-search.ts';
 import { setUpPrint } from './print.ts';
 import { setUpTodayList } from './today-list.ts';
 import { openSavedPlaces, setUpSavedPlaces, type SavedPlacesUi } from './saved-places.ts';
-import { rankPlaces, type Place, type PlaceCollection } from './places.ts';
+import { countByCategory, rankPlaces, type Place, type PlaceCollection } from './places.ts';
 import { ResetNorthControl } from './reset-north-control.ts';
 import {
   BasemapLoader,
@@ -486,7 +486,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
     syncFallbackLabels(openIds ? new Set(openIds) : undefined);
   }
 
-  const legend = renderLegend(applyMapFilters);
+  const legend = renderLegend(places.features, applyMapFilters);
 
   function setOpenNow(enabled: boolean): void {
     openNowOnly = enabled;
@@ -1479,7 +1479,7 @@ function showPlaceDetails(place: Place): void {
   placeDetails.scrollIntoView({ block: placeDetails.offsetHeight > noWebgl.clientHeight ? 'start' : 'nearest' });
 }
 
-function renderLegend(applyMapFilters: () => void): HTMLElement {
+function renderLegend(places: readonly Place[], applyMapFilters: () => void): HTMLElement {
   const aside = document.createElement('aside');
   aside.className = 'legend-card';
   aside.setAttribute('aria-label', 'Category filters');
@@ -1504,15 +1504,18 @@ function renderLegend(applyMapFilters: () => void): HTMLElement {
   const checkboxes: HTMLInputElement[] = [];
   const list = document.createElement('ul');
   list.className = 'legend-list';
+  const counts = countByCategory(places);
 
   const emptyMessage = document.createElement('p');
   emptyMessage.className = 'legend-empty';
   emptyMessage.textContent = 'No categories shown';
   emptyMessage.setAttribute('role', 'status');
 
-  for (const [category, { label, color, darkColor }] of Object.entries(
-    CATEGORIES,
-  )) {
+  for (const [category, { label, color, darkColor }] of Object.entries(CATEGORIES) as [
+    Category,
+    (typeof CATEGORIES)[Category],
+  ][]) {
+    const count = counts[category];
     const item = document.createElement('li');
 
     const categoryLabel = document.createElement('label');
@@ -1523,25 +1526,26 @@ function renderLegend(applyMapFilters: () => void): HTMLElement {
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.className = 'category-filter-checkbox';
-    checkbox.checked = categoryFilters.isEnabled(
-      category as keyof typeof CATEGORIES,
-    );
+    checkbox.checked = categoryFilters.isEnabled(category);
+    checkbox.setAttribute('aria-label', `${label}, ${count} ${count === 1 ? 'place' : 'places'}`);
     checkboxes.push(checkbox);
 
     const text = document.createElement('span');
     text.textContent = label;
 
+    const badge = document.createElement('span');
+    badge.className = 'legend-count';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = String(count);
+
     checkbox.addEventListener('change', () => {
-      categoryFilters.setEnabled(
-        category as keyof typeof CATEGORIES,
-        checkbox.checked,
-      );
+      categoryFilters.setEnabled(category, checkbox.checked);
 
       applyMapFilters();
       emptyMessage.hidden = categoryFilters.enabled().length !== 0;
     });
 
-    categoryLabel.append(checkbox, text);
+    categoryLabel.append(checkbox, text, badge);
     item.append(categoryLabel);
     list.append(item);
   }
