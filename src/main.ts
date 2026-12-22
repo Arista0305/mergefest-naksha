@@ -83,6 +83,7 @@ import {
   splitByFilters,
   type SearchHighlight,
 } from './search-results.ts';
+import { setUpOffline } from './offline.ts';
 import { setUpPrint } from './print.ts';
 import { setUpTodayList } from './today-list.ts';
 import { openNamedPlaceLists, openSavedPlaces, setUpSavedPlaces, type SavedPlacesUi } from './saved-places.ts';
@@ -835,6 +836,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   };
   window.addEventListener('popstate', onLocationChange);
   window.addEventListener('hashchange', onLocationChange);
+  setUpOffline(mapRoot, places.features);
 } else {
   const loading = document.querySelector<HTMLElement>('#map-loading')!;
   const loadError = document.querySelector<HTMLElement>('#map-load-error')!;
@@ -876,6 +878,11 @@ function startMap({
     maxBounds: MAP_BOUNDS,
   });
   mapStarted = true;
+
+  setUpOffline(mapRoot, places.features, (run) => {
+    if (!map.isMoving() && map.areTilesLoaded()) run();
+    else map.once('idle', run);
+  });
 
   let buildingPitch = initialPitch(savedView?.pitch);
   map.on('moveend', () => {
