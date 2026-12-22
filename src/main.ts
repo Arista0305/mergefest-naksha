@@ -2,6 +2,7 @@ import {
   FullscreenControl,
   GeolocateControl,
   LngLat,
+  LngLatBounds,
   Map as MapLibreMap,
   Marker,
   NavigationControl,
@@ -21,11 +22,12 @@ import closuresText from '../data/closures.json?raw';
 import holidaysText from '../data/holidays.json?raw';
 import placesText from '../data/places.geojson?raw';
 import retiredPlaceIds from '../data/retired-place-ids.json';
-import { highlightBuilding, updateBuildingHighlightTheme } from './building-highlight.ts';
+import { highlightBuilding, highlightOutline, updateBuildingHighlightTheme } from './building-highlight.ts';
+import { polygons, type MappedBuilding } from './buildings.ts';
 import { BUILDING_USES } from './building-use.ts';
 import { entranceMarkers } from './entrances.ts';
 import { basemap, campusTileUrls } from './basemap.ts';
-import { CAMPUS_CENTER, MAP_BOUNDS } from './campus.ts';
+import { CAMPUS_CENTER, MAP_BOUNDS, type LngLat as Coordinates } from './campus.ts';
 import { CATEGORIES, type Category } from './categories.ts';
 import { openCategoryFilters } from './category-filters.ts';
 import { closureNote } from './closure-note.ts';
@@ -444,6 +446,37 @@ function openFallbackPlace(place: Place, updateHistory = true): void {
   showPlaceDetails(place);
 }
 
+async function loadBuildings() {
+  const response = await fetch(new URL('buildings.json', mapRoot));
+  if (!response.ok) throw new Error('Building index unavailable');
+  return response.json();
+}
+
+function buildingContent(building: MappedBuilding): HTMLElement {
+  const root = document.createElement('div');
+  root.className = 'place';
+  root.tabIndex = -1;
+  root.setAttribute('role', 'group');
+  root.setAttribute('aria-label', building.name);
+  const title = document.createElement('h2');
+  title.textContent = building.name;
+  root.append(title);
+  appendOsmLink(root, building.osm);
+  return root;
+}
+
+function openFallbackBuilding(building: MappedBuilding): void {
+  hidePlaceNotFound();
+  clearFallbackPlace();
+  clearFallbackPin();
+  if (location.hash) rememberHash(clearedPlaceUrl(location));
+  const content = buildingContent(building);
+  fallbackPin.append(content);
+  fallbackPin.hidden = false;
+  noWebgl.scrollTop = 0;
+  content.focus({ preventScroll: true });
+}
+
 function clearFallbackPlace(): void {
   syncOverview?.();
   window.clearInterval(fallbackHours?.timer);
@@ -652,7 +685,11 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   };
   showTextView();
   setUpPlaceList(listButton, listDialog, places.features, namedLists, openFallbackPlace, (p) => displayPlaceName(p, currentLang));
-  setUpPlaceSearch(searchInput, searchClear, searchResults, searchStatus, places.features, (place) => openFallbackPlace(place), openFallbackPin, (p) => displayPlaceName(p, currentLang));
+  setUpPlaceSearch(
+    searchInput, searchClear, searchResults, searchStatus, places.features,
+    (place) => openFallbackPlace(place), openFallbackPin, (p) => displayPlaceName(p, currentLang),
+    undefined, undefined, { load: loadBuildings, choose: openFallbackBuilding },
+  );
   setUpTodayList(todayButton, todayDialog, events, places.features, previewDay, (place) => openFallbackPlace(place));
   setUpTodayList(closedButton, closedDialog, closures, places.features, previewDay, (place) => openFallbackPlace(place), closedText);
   savedPlacesUi = setUpSavedPlaces(
@@ -1489,6 +1526,29 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
     { capture: true },
   );
 
+  function selectBuilding(building: MappedBuilding): void {
+    showActions(false);
+    if (!noWebgl.hidden) return openFallbackBuilding(building);
+    cancelMove?.();
+    hidePlaceNotFound();
+    closePopupWithoutHistory();
+    removePin({ updateHistory: false });
+    if (location.hash) rememberHash(clearedPlaceUrl(location));
+
+    const bounds = new LngLatBounds();
+    for (const part of polygons(building.geometry)) {
+      for (const point of part[0]!) bounds.extend(point);
+    }
+    const controls = compact.matches ? mapTools.getBoundingClientRect().bottom + legend.offsetHeight : 0;
+    const top = Math.max(190, controls + 120);
+    map.fitBounds(bounds, {
+      maxZoom: 17, duration: 0, pitch: 0,
+      padding: { top: Math.min(top, mapElement.clientHeight * 0.55), bottom: 80, left: 48, right: 48 },
+    });
+    const point: Coordinates = [bounds.getCenter().lng, bounds.getNorth()];
+    showPopup(building, point, searchInput);
+  }
+
   placeSearchController = setUpPlaceSearch(
     searchInput,
     searchClear,
@@ -1508,6 +1568,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
       reset: clearSearchHighlight,
     },
     isOpenUnderActiveFilter,
+    { load: loadBuildings, choose: selectBuilding },
   );
   savedPlacesUi = setUpSavedPlaces(savedPlaces, savedContainer, places.features, selectPlace, focusWhenNoChips, (p) => displayPlaceName(p, currentLang));
 
@@ -1665,10 +1726,25 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
 
     // Before the popup is placed, as the chips can make the title card taller.
     savedPlacesUi?.opened(place);
-    const { element: content, cleanup } = popupContent(place);
+    showPopup(place, place.geometry.coordinates, returnFocusTo, focus);
+  }
+
+  function showPopup(
+    target: Place | MappedBuilding,
+    point: Coordinates,
+    returnFocusTo: HTMLElement,
+    focus = true,
+  ): void {
+    const place = 'properties' in target ? target : undefined;
+    const { element: content, cleanup } = 'properties' in target
+      ? popupContent(target)
+      : { element: buildingContent(target), cleanup: undefined };
     // MapLibre would focus the close button, skipping the place details for screen readers.
-    const popup = new Popup({ offset: 12, maxWidth: `${POPUP_WIDTH}px`, focusAfterOpen: false })
-      .setLngLat(place.geometry.coordinates)
+    const popup = new Popup({
+      offset: 12, maxWidth: `${POPUP_WIDTH}px`, focusAfterOpen: false,
+      anchor: place ? undefined : 'bottom',
+    })
+      .setLngLat(point)
       .setDOMContent(content)
       .addTo(map);
     opened.opened(popup, place);
@@ -1708,11 +1784,12 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
       if (frame !== undefined) cancelAnimationFrame(frame);
     });
 
-    const showEntrances = entranceMarkers(map, popup, content, onResize);
+    const showEntrances = place && entranceMarkers(map, popup, content, onResize);
 
     // The local fallback style has no building tiles to highlight; wait for it if still loading.
-    let clearHighlight: (() => void) | undefined;
+    let clearHighlight = 'osm' in target ? highlightOutline(map, target.geometry) : undefined;
     const startHighlight = (): void => {
+      if (!place || !showEntrances) return;
       if (clearHighlight || opened.popup !== popup || !usingRemoteStyle || !map.getSource('openmaptiles')) return;
       map.off('idle', startHighlight);
       clearHighlight = highlightBuilding(map, place.geometry.coordinates, showEntrances, place.properties.buildings);
@@ -2016,16 +2093,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
     const list = placeEvents(place);
     if (list) root.append(list);
 
-    const url = osmUrl(osm);
-    if (url !== undefined) {
-      const link = document.createElement('a');
-      link.className = 'place-osm';
-      link.href = url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = 'View on OpenStreetMap';
-      root.append(link);
-    }
+    appendOsmLink(root, osm);
     root.append(createPlaceActions(place));
     const hours = appendHours(root, place.properties.id, opening_hours);
     const nearby = createNearbyList(place, (next) => selectPlace(next, map.getCanvas()));
@@ -2090,6 +2158,18 @@ function refreshFallbackEvents(): void {
   const title = placeDetails.querySelector('h2')!;
   replaceClosed(placeDetails, fallbackPlace, title.nextElementSibling!);
   replaceEvents(placeDetails, fallbackPlace, title.nextElementSibling!, title);
+}
+
+function appendOsmLink(root: HTMLElement, osm?: string): void {
+  const url = osmUrl(osm);
+  if (url === undefined) return;
+  const link = document.createElement('a');
+  link.className = 'place-osm';
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = 'View on OpenStreetMap';
+  root.append(link);
 }
 
 /** The saved-place and share actions for the open place. */
@@ -2246,16 +2326,7 @@ function showPlaceDetails(place: Place): void {
   const eventsHere = placeEvents(place);
   if (eventsHere) placeDetails.append(eventsHere);
 
-  const url = osmUrl(place.properties.osm);
-  if (url !== undefined) {
-    const link = document.createElement('a');
-    link.className = 'place-osm';
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.textContent = 'View on OpenStreetMap';
-    placeDetails.append(link);
-  }
+  appendOsmLink(placeDetails, place.properties.osm);
   placeDetails.append(createPlaceActions(place));
   fallbackHours = appendHours(placeDetails, place.properties.id, place.properties.opening_hours);
   const nearby = createNearbyList(place, (next) => openFallbackPlace(next), { open: true });
