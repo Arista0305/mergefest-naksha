@@ -1,22 +1,14 @@
 import type { RoomMatch } from './rooms.ts';
-import {
-  FullscreenControl,
-  GeolocateControl,
-  LngLat,
-  LngLatBounds,
+import type {
+  ExpressionSpecification,
+  GeoJSONSource,
+  GeoJSONSourceSpecification,
+  LayerSpecification,
   Map as MapLibreMap,
   Marker,
-  NavigationControl,
   Popup,
-  ScaleControl,
-  setWorkerUrl,
-  type ExpressionSpecification,
-  type GeoJSONSource,
-  type GeoJSONSourceSpecification,
-  type LayerSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import './style.css';
 import eventsText from '../data/events.json?raw';
 import photosText from '../data/photos.json?raw';
@@ -254,9 +246,6 @@ const previewPlaceId = initialPlace && new URLSearchParams(window.location.searc
   ? initialPlace.properties.id
   : undefined;
 const savedView = linksToSomething(window.location) ? undefined : readSavedView();
-
-// MapLibre looks for its worker next to its own file, which isn't where Vite puts it.
-setWorkerUrl(workerUrl);
 
 const indoorRoot = new URL(import.meta.env.BASE_URL + 'indoor/', location.href);
 async function loadRooms(): Promise<RoomMatch[]> {
@@ -785,6 +774,32 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
   window.addEventListener('popstate', onLocationChange);
   window.addEventListener('hashchange', onLocationChange);
 } else {
+  const loading = document.querySelector<HTMLElement>('#map-loading')!;
+  const loadError = document.querySelector<HTMLElement>('#map-load-error')!;
+  const retryLoad = document.querySelector<HTMLButtonElement>('#retry-map-load')!;
+  const load = async () => {
+    loadError.hidden = true;
+    loading.hidden = false;
+    mapElement.setAttribute('aria-busy', 'true');
+    const maplibre = await import('./maplibre.ts').catch(() => undefined);
+    loading.hidden = true;
+    mapElement.removeAttribute('aria-busy');
+    if (maplibre) startMap(maplibre);
+    else loadError.hidden = false;
+    positionBelowTitleCard();
+  };
+  retryLoad.addEventListener('click', () => void load());
+  void load();
+}
+
+/** Runs once MapLibre has been downloaded. */
+function startMap({
+  FullscreenControl, GeolocateControl, LngLat, LngLatBounds, Map: MapLibreMap, Marker, NavigationControl, Popup, ScaleControl,
+  setWorkerUrl, workerUrl,
+}: typeof import('./maplibre.ts')): void {
+  // MapLibre looks for its worker next to its own file, which isn't where Vite puts it.
+  setWorkerUrl(workerUrl);
+
   // Fetched alongside the tiles. Resolves to undefined if it fails, and the landmarks stay plain blocks.
   const landmarkModels = fetchLandmarkModels(landmarkModelsUrl);
   const map = new MapLibreMap({
@@ -2001,7 +2016,7 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
       if (frame !== undefined) cancelAnimationFrame(frame);
     });
 
-    const showEntrances = place && entranceMarkers(map, popup, content, onResize);
+    const showEntrances = place && entranceMarkers(map, popup, content, onResize, Marker);
 
     // The local fallback style has no building tiles to highlight; wait for it if still loading.
     let clearHighlight = 'name' in target ? highlightOutline(map, target) : undefined;
@@ -2329,6 +2344,9 @@ if (!supportsWebGL2(() => document.createElement('canvas'))) {
 
     return { element: root, cleanup: () => window.clearInterval(hours?.timer) };
   }
+
+  // Follow a link or Back pressed while MapLibre was still downloading. Does nothing if the address is the same.
+  syncFromLocation();
 }
 
 /** Whether a closure is active at this place at the given time. */
