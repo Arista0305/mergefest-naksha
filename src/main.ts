@@ -560,7 +560,7 @@ function effectiveTime(): Date {
 }
 let openNowOnly = chosenTime !== undefined;
 let onMapTimeChange: (() => void) | undefined;
-const mapToolbar: MapToolbar = { buttons: [printButton, openNowButton, pinButton], openNowNote };
+const mapToolbar: MapToolbar = { buttons: [openNowButton, pinButton], openNowNote };
 
 function syncChosenTimeUi(): void {
   openAtBanner.hidden = !chosenTime;
@@ -716,6 +716,17 @@ if (previewDay) {
   titleCard.after(note);
 }
 
+let mapStarted = false;
+setUpPrint(printButton, places.features, async (numbered, box, showOutline) => {
+  if (mapStarted && noWebgl.hidden) {
+    const { drawWebglPrintMap } = await import('./print-map.ts');
+    // Paper is white, so the printed map is always the light one.
+    return drawWebglPrintMap(numbered, box, basemap(mapRoot, false, places.features), showOutline);
+  }
+  const { drawOverviewPrintMap } = await import('./print-map-2d.ts');
+  return drawOverviewPrintMap(numbered, box, mapRoot, showOutline);
+});
+
 if (!supportsWebGL2(() => document.createElement('canvas'))) {
   mapElement.hidden = true;
   let highlight: ((place?: Place) => void) | undefined;
@@ -813,6 +824,7 @@ function startMap({
     maxPitch: 80,
     maxBounds: MAP_BOUNDS,
   });
+  mapStarted = true;
 
   let buildingPitch = initialPitch(savedView?.pitch);
   map.on('moveend', () => {
@@ -1599,8 +1611,6 @@ function startMap({
   );
   setUpTodayList(todayButton, todayDialog, events, places.features, previewDay, (place) => selectPlace(place, todayButton));
   setUpTodayList(closedButton, closedDialog, closures, places.features, previewDay, (place) => selectPlace(place, closedButton), closedText);
-  // Paper is white, so the printed map is always the light one.
-  setUpPrint(printButton, places.features, basemap(mapRoot, false, places.features));
 
   const addButton = document.querySelector<HTMLButtonElement>('#add-place-button')!;
   const contextStatus = document.querySelector<HTMLElement>('#context-status')!;
